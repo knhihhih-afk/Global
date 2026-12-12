@@ -1,0 +1,12 @@
+python-telegram-bot==21.6
+pycryptodome
+protobuf
+protobuf3-to-dict
+protobuf_decoder
+httpx
+requests
+yt-dlp
+imageio-ffmpeg
+aiohttp
+google_play_scraper
+urllib3
