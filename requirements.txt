@@ -1,29 +1,14 @@
-# ═══════════════════════════════════════════════
-#  Free Fire Bot - Full Requirements
-# ═══════════════════════════════════════════════
-
-# ── Core ──
 protobuf==5.27.2
 protobuf_decoder==0.1.0
 pycryptodome==3.20.0
-
-# ── HTTP / Network ──
 requests==2.31.0
 urllib3==2.2.1
 aiohttp==3.9.5
-
-# ── Terminal UI ──
 rich==13.7.1
-cfonts==1.2.0
-
-# ── Login helpers ──
+cfonts==1.5.2
 google_play_scraper==1.2.6
 pyjwt==2.8.0
-
-# ── Voice / Music ──
 edge-tts==6.1.12
 gTTS==2.5.1
 imageio-ffmpeg==0.4.9
-
-# ── Extra ──
 psutil==5.9.8
