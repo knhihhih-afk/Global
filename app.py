@@ -14,7 +14,7 @@ from Crypto.Util.Padding import pad
 
 import keys
 from xAlInAs import *
-from proto import HELLXbuild_chat_message   # ✅ جديد
+from proto import HELLXbuild_chat_message
 from login_engine import do_login, LAST_ERROR, update_version
 
 ACCOUNTS_FILE = "accounts.txt"
@@ -28,8 +28,6 @@ RF = False
 RAF = {"ME": ACCOUNTS_FILE}
 ADMIN_UID = "7909163333"
 
-xAlInAs_enc  = bytes([89,103,38,116,99,37,68,69,117,104,54,37,90,99,94,56])
-xAlInAs_enc1 = bytes([54,111,121,90,68,114,50,50,69,51,121,99,104,106,77,37])
 xAlInAs_key  = b"Yg&tc%DEuh6%Zc^8"
 xAlInAs_iv   = b"6oyZDr22E3ychjM%"
 
@@ -48,17 +46,13 @@ verr = None
 host = "loginbp.ppmainecoonghj.com"
 active_count = 0
 
-REGION_LANG = {
-    "BD": "bn", "IND": "hi", "PK": "ur", "SG": "en", "ID": "id",
-    "ME": "ar", "VN": "vi", "TW": "zh", "CIS": "ru", "TH": "th",
-    "EU": "en", "US": "en", "SAC": "es", "LK": "en", "BR": "pt",
-}
+# ✅ المدة: 30 ثانية في الفريق
+BURST_TIME = 30.0
 
-GHOST_MAX_TRIES = 1000000000
-GHOST_RETRY_DELAY = 0.0001
-MSG_TRIES = 1000000000
-MSG_DELAY = 0.05
-BURST_TIME = 12.0
+# ✅ تأخير Ghost: 0.01 عشان البوت ما يخلص بسرعة
+GHOST_RETRY_DELAY = 0.01
+# ✅ تأخير Msg: 0.3 عشان الرسائل توصل
+MSG_DELAY = 0.3
 
 CHAT_AUTH_WAIT   = 0.20
 CHAT_JOIN_WAIT   = 0.30
@@ -77,18 +71,6 @@ INSTAGRAM = "@SPY_FEK"
 TELEGRAM = "@SPY_F.K"
 OWNER_NAME = "SPY"
 
-HR = {
-    "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-    "Accept": "*/*",
-    "Accept-Encoding": "deflate, gzip",
-    "X-GA-SV": "1790797445",
-    "Authorization": "Bearer",
-    "X-GA": "v1 1",
-    "ReleaseVersion": ob,
-    "Content-Type": "application/x-www-form-urlencoded",
-    "X-Unity-Version": "2018.4.12f1",
-}
-
 COLORS = [
     "32CD32", "00BFFF", "00FA9A", "90EE90", "FF4500", "FF6347", "FF69B4",
     "FF8C00", "FFD700", "FFDAB9", "F0F0F0", "F0E68C", "D3D3D3", "A9A9A9",
@@ -102,9 +84,8 @@ COLORS = [
 def ArA_CoLor():
     return random.choice(COLORS)
 
-# ✅ دالة إرسال الرسالة عبر HELLXbuild_chat_message (async → sync)
+# ✅ إرسال رسالة عبر HELLXbuild_chat_message
 def send_chat_message_sync(sock_chat, uid, owner_uid, message, key, iv, name="Bot"):
-    """يرسل رسالة عبر chat socket باستخدام HELLXbuild_chat_message"""
     async def _build():
         return await HELLXbuild_chat_message(uid, owner_uid, message, int(time.time()), key, iv, name=name)
     try:
@@ -128,14 +109,6 @@ def xAlInAs_add_bot(b, o, r):
 def xAlInAs_remove_bot(b):
     with connected_lock:
         connected_bots.pop(b, None)
-
-def xAlInAs_find_proto_start(d):
-    if not d:
-        return 0
-    for i, x in enumerate(d):
-        if x == 0x08:
-            return i
-    return 0
 
 def xAlInAs_read_varint(d, p):
     v = 0
@@ -162,54 +135,6 @@ def xAlInAs_put_field(r, k, v):
         r[k].append(v)
     else:
         r[k] = v
-
-def xAlInAs_proto_decode(d, depth=0):
-    r = {}
-    p = 0
-    try:
-        while p < len(d):
-            tag, p = xAlInAs_read_varint(d, p)
-            f = tag >> 3
-            w = tag & 7
-            if f <= 0:
-                raise ValueError("bad")
-            if w == 0:
-                v, p = xAlInAs_read_varint(d, p)
-            elif w == 1:
-                if p + 8 > len(d):
-                    raise ValueError("trunc")
-                v = struct.unpack("<Q", d[p:p + 8])[0]
-                p += 8
-            elif w == 2:
-                ln, p = xAlInAs_read_varint(d, p)
-                if p + ln > len(d):
-                    raise ValueError("trunc")
-                raw = d[p:p + ln]
-                p += ln
-                try:
-                    tx = raw.decode("utf-8")
-                    if xAlInAs_is_printable(tx):
-                        v = tx
-                    else:
-                        n = xAlInAs_proto_decode(raw, depth + 1)
-                        v = n if n else raw.hex()
-                except:
-                    try:
-                        n = xAlInAs_proto_decode(raw, depth + 1)
-                        v = n if n else raw.hex()
-                    except:
-                        v = raw.hex()
-            elif w == 5:
-                if p + 4 > len(d):
-                    raise ValueError("trunc")
-                v = struct.unpack("<I", d[p:p + 4])[0]
-                p += 4
-            else:
-                raise ValueError("bad wire")
-            xAlInAs_put_field(r, str(f), v)
-        return r
-    except:
-        return r
 
 def xAlInAs_get_raw_field(d, tf):
     try:
@@ -243,44 +168,6 @@ def xAlInAs_get_raw_field(d, tf):
         return None
     except:
         return None
-
-def xAlInAs_to_text(v):
-    if type(v) is str:
-        return v
-    if type(v) is bytes:
-        return v.decode("utf-8", errors="ignore")
-    return str(v)
-
-def xAlInAs_varint_encode(v):
-    o = bytearray()
-    v = int(v)
-    while v > 127:
-        o.append((v & 127) | 128)
-        v >>= 7
-    o.append(v)
-    return bytes(o)
-
-def xAlInAs_proto_encode(fields):
-    o = bytearray()
-    for f, v in fields.items():
-        if type(v) is dict:
-            n = xAlInAs_proto_encode(v)
-            o.extend(xAlInAs_varint_encode((f << 3) | 2))
-            o.extend(xAlInAs_varint_encode(len(n)))
-            o.extend(n)
-        elif type(v) is int:
-            o.extend(xAlInAs_varint_encode(f << 3))
-            o.extend(xAlInAs_varint_encode(v))
-        elif type(v) is str:
-            e = v.encode()
-            o.extend(xAlInAs_varint_encode((f << 3) | 2))
-            o.extend(xAlInAs_varint_encode(len(e)))
-            o.extend(e)
-        elif type(v) is bytes:
-            o.extend(xAlInAs_varint_encode((f << 3) | 2))
-            o.extend(xAlInAs_varint_encode(len(v)))
-            o.extend(v)
-    return bytes(o)
 
 def xAlInAs_build_auth_token(uid, token, ts, key, iv, mode="online"):
     ah = f"{int(uid):x}".zfill(16)
@@ -332,7 +219,6 @@ class xAlInAsClient:
         self.region = region
         self.bot_uid = "Unknown"
         self.running = True
-        self.target_found = False
         self.login_success = False
 
     def _do_login_sync(self):
@@ -342,7 +228,7 @@ class xAlInAsClient:
             return asyncio.run(_wrap())
         except Exception as e:
             with lock:
-                console.print(f"[red]{self.uid} {self.region} login wrapper error: {type(e).__name__}[/red]")
+                console.print(f"[red]{self.uid} login wrapper error: {type(e).__name__}[/red]")
             return None
 
     def xAlInAs_all(self):
@@ -350,14 +236,6 @@ class xAlInAsClient:
         with sem:
             with lock:
                 active_count += 1
-
-            auth_online = None
-            ip = None
-            port = None
-            ip2 = None
-            port2 = None
-            key = None
-            iv = None
 
             while self.running and not RF:
                 auth_attempts = 0
@@ -389,7 +267,7 @@ class xAlInAsClient:
                                 "key": res["key"],
                                 "iv": res["iv"],
                                 "bot_uid": res["bot_uid"],
-                                "account_name": res.get("account_name", "Unknown"),
+                                "account_name": res.get("account_name", "Bot"),
                             }
                             break
                         except Exception as e:
@@ -419,10 +297,11 @@ class xAlInAsClient:
                 key = saved_data["key"]
                 iv = saved_data["iv"]
                 self.bot_uid = saved_data["bot_uid"]
+                account_name = saved_data["account_name"]
 
                 with lock:
                     console.print(
-                        f"[green]Bot {self.bot_uid} ({saved_data['account_name']}) "
+                        f"[green]Bot {self.bot_uid} ({account_name}) "
                         f"{self.region} LOGGED IN[/green]"
                     )
                 self.login_success = True
@@ -453,6 +332,7 @@ class xAlInAsClient:
                     squad_code = None
                     code = None
                     try:
+                        # ── البحث عن فريق ──
                         for attempt in range(JOIN_MAX_TRIES):
                             if RF or not self.running:
                                 break
@@ -526,9 +406,8 @@ class xAlInAsClient:
                             time.sleep(0.01)
                             continue
 
-                        self.target_found = True
                         with lock:
-                            console.print(f"[cyan]{self.bot_uid} JOINED cycle {cycle_num} -> {target_uid}[/cyan]")
+                            console.print(f"[cyan]{self.bot_uid} JOINED team {target_uid} (cycle {cycle_num})[/cyan]")
 
                         try:
                             sock.close()
@@ -536,12 +415,14 @@ class xAlInAsClient:
                             pass
                         sock = None
 
+                        # ── Ghost + Msg ──
                         ghost_count = 0
                         msg_count = 0
                         inv_count = 0
                         sock_online = None
                         sock_chat = None
 
+                        # افتح sock_online
                         try:
                             sock_online = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                             sock_online.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -553,6 +434,7 @@ class xAlInAsClient:
                         except:
                             sock_online = None
 
+                        # افتح sock_chat
                         for _ in range(4):
                             try:
                                 sock_chat = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -584,6 +466,7 @@ class xAlInAsClient:
                                 sock_chat = None
                                 time.sleep(CHAT_RETRY_DELAY)
 
+                        # ── Invite ──
                         if sock_online:
                             try:
                                 sock_online.sendall(xAlInAs_SendInv(bot_uid_real, target_uid, key, iv))
@@ -598,8 +481,11 @@ class xAlInAsClient:
                                 except:
                                     break
 
-                            start = time.time()
-                            while self.running and time.time() - start < BURST_TIME:
+                        # ── BURST: Ghost + Msg معاً لمدة BURST_TIME ──
+                        start = time.time()
+                        while self.running and time.time() - start < BURST_TIME:
+                            # Ghost
+                            if sock_online:
                                 try:
                                     color = ArA_CoLor()
                                     pkt = Send_GhosTs(target_uid, f"[C][b][{color}]{OWNER_NAME} : [ffffff]{TELEGRAM}", squad_code, key, iv)
@@ -610,57 +496,46 @@ class xAlInAsClient:
                                             sock_online.sendall(Join_Sq(key, iv))
                                         except:
                                             pass
-                                    time.sleep(GHOST_RETRY_DELAY)
                                 except (ConnectionResetError, BrokenPipeError, OSError):
-                                    break
+                                    sock_online = None
                                 except:
-                                    continue
+                                    pass
 
-                        # ✅ رسائل عبر HELLXbuild_chat_message
-                        if sock_chat:
-                            i = 0
-                            msgs = [
-                                f"🔥 {OWNER_NAME} 🔥",
-                                f"📸 Instagram : {INSTAGRAM}",
-                                f"✈️ Telegram : {TELEGRAM}",
-                                f"💎 Follow Me : {INSTAGRAM}",
-                                f"📩 Contact : {TELEGRAM}",
-                                f"⭐ {OWNER_NAME} ⭐",
-                                f"🎯 IG : {INSTAGRAM}",
-                                f"🚀 TG : {TELEGRAM}",
-                                f"💫 Add Me : {INSTAGRAM}",
-                                f"✨ DM Me : {TELEGRAM}",
-                                f"👑 {OWNER_NAME} 👑",
-                                f"🔗 {INSTAGRAM} | {TELEGRAM}",
-                            ]
-                            start = time.time()
-                            while self.running and time.time() - start < BURST_TIME:
+                            # Msg (كل 0.3s)
+                            if sock_chat:
                                 try:
                                     color = ArA_CoLor()
-                                    tpl = msgs[i % len(msgs)]
+                                    msgs = [
+                                        f"🔥 {OWNER_NAME} 🔥",
+                                        f"📸 Instagram : {INSTAGRAM}",
+                                        f"✈️ Telegram : {TELEGRAM}",
+                                        f"💎 Follow Me : {INSTAGRAM}",
+                                        f"📩 Contact : {TELEGRAM}",
+                                        f"⭐ {OWNER_NAME} ⭐",
+                                        f"🎯 IG : {INSTAGRAM}",
+                                        f"🚀 TG : {TELEGRAM}",
+                                        f"💫 Add Me : {INSTAGRAM}",
+                                        f"✨ DM Me : {TELEGRAM}",
+                                        f"👑 {OWNER_NAME} 👑",
+                                        f"🔗 {INSTAGRAM} | {TELEGRAM}",
+                                    ]
+                                    tpl = msgs[msg_count % len(msgs)]
                                     msg_text = f"[b][c][{color}]{tpl}"
                                     ok = send_chat_message_sync(
                                         sock_chat, int(bot_uid_real), int(target_uid),
-                                        msg_text, key, iv, name=OWNER_NAME
+                                        msg_text, key, iv, name=account_name
                                     )
                                     if ok:
                                         msg_count += 1
-                                        i += 1
-                                        time.sleep(MSG_DELAY)
-                                    else:
-                                        try:
-                                            sock_chat.close()
-                                        except:
-                                            pass
-                                        sock_chat = None
-                                        break
                                 except:
-                                    continue
+                                    pass
 
+                            time.sleep(MSG_DELAY)
+
+                        # ── Exit ──
                         if sock_online:
                             try:
                                 sock_online.sendall(ExiT(key, iv))
-                                time.sleep(0.001)
                             except:
                                 pass
 
@@ -676,11 +551,9 @@ class xAlInAsClient:
                             pass
 
                         with lock:
-                            console.print(f"[magenta]{self.bot_uid} CYCLE {cycle_num} -> ghost={ghost_count} msg={msg_count} inv={inv_count}[/magenta]")
-                        with lock:
-                            console.print(f"[yellow]{self.bot_uid} LEFT cycle {cycle_num}[/yellow]")
+                            console.print(f"[magenta]{self.bot_uid} CYCLE {cycle_num} -> ghost={ghost_count} msg={msg_count} inv={inv_count} time={time.time()-start:.1f}s[/magenta]")
 
-                        time.sleep(0.01)
+                        time.sleep(0.5)
 
                     except Exception as e:
                         with lock:
@@ -690,7 +563,7 @@ class xAlInAsClient:
                                 sock.close()
                         except:
                             pass
-                        time.sleep(0.01)
+                        time.sleep(0.5)
 
                 xAlInAs_remove_bot(self.bot_uid)
                 return
